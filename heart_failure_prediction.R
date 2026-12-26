@@ -1,8 +1,6 @@
 heart <- read.csv("heart.csv")
 library(mice)
 library(caret)
-library(leaps)
-library(bestglm)
 library(pROC)
 
 head(heart)
@@ -61,7 +59,9 @@ colSums(is.na(test))
 full_model <- glm(HeartDisease ~.,family=binomial,data=train)
 
 AIC_fit <- step(full_model,direction = "both",trace = 0)
+#trace = 0 is just to prevent the console from overfilling - it shows the process of selection
 best_AIC <- formula(AIC_fit)
+
 #best according to AIC is 8 - sex, chestpaintype,Cholesterol, FastingBS, MaxHR, ExerciseAngina, Oldpeak + St_slope
 
 BIC_model <- step(full_model,direction = "both",
@@ -70,6 +70,9 @@ BIC_model <- step(full_model,direction = "both",
 
 best_BIC <- formula(BIC_model)
 #best according to BIC is 6 - sex, chestpaintype, fastingBS, exercise angina, oldpeak, st_slope
+
+#note: variable selection might be better suited to be done within cross validation - for future consideration.
+
 
 #------------- 04. k-Fold Cross-Validation -------------------
 set.seed(1)
@@ -96,10 +99,10 @@ confusionMatrix(BIC_model_pred,test$HeartDisease, positive = "Yes")
 
 
 full_model_pred <- predict(full_model_kfold, newdata = test)
-confusionMatrix(full_model_pred,test$HeartDisease, positive = "Yes")
-
+full_matrix <-confusionMatrix(full_model_pred,test$HeartDisease, positive = "Yes")
+full_matrix
 #the full model has better sensitivity, which is the most important metric here when considering heart disease -  it identifies more patients with heart disease at the chosen threshold.
-#It is more detrimental to miss a true heart failure, than to mistake heart failure when there isn't.
+#It is more detrimental to miss true heart disease, than to mistake heart disease when there isn't.
 
 
 
@@ -121,11 +124,17 @@ plot(full_roc_result,main = "ROC Curve - Full Logistic Regression", col = "steel
 abline(a = 0, b = 1, lty = 2, col = "grey")
 
 
-legend(
-  "bottomright",
-  legend = c(
-    "Full Model (AUC = 0.9388)",
-    "BIC Model (AUC = 0.9397)"
-  ),
-  col = c("steelblue", "hotpink"),
-  lwd = 2)
+legend("bottomright",legend = c(
+  paste0("Full Model (AUC = ", round(as.numeric(auc(full_roc_result)), 4), ")"),
+  paste0("BIC Model (AUC = ", round(as.numeric(auc(bic_roc_result)), 4), ")")),
+  col = c("steelblue", "hotpink"), lwd = 2)
+
+#The ROC curve shows the trade-off between sensitivity and specificity. 
+#Classifiers closer to the top-left corner indicate a better performance. 
+#As a baseline, a random classifier is expected to give points lying along the diagonal (FPR = TPR).
+
+#Both models shows a very good ROC curve.
+
+
+
+
