@@ -73,4 +73,3 @@ The full model had the highest cross-validation accuracy, but the differences we
 - **caret:** Cross-validation and model evaluation
 - **mice:** Exploring missing values
 - **pROC:** ROC curves and AUC
-- **Base R:** Logistic regression and stepwise selection
